@@ -1,0 +1,11 @@
+# macOS folder settings
+.DS_Store
+
+# Files Python creates automatically
+__pycache__/
+
+# Personal editor settings
+.vscode/
+
+# Streamlit passwords and keys
+.streamlit/secrets.toml
