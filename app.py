@@ -56,6 +56,20 @@ def show_one_stock(df, tickers, start, end):
     )
     st.plotly_chart(fig)
 
+    volume_fig = go.Figure()
+    volume_fig.add_trace(go.Bar(
+        x=stock["date"], y=stock["volume"],
+        name="Volume", marker=dict(color=COLORS[0], line=dict(width=0)),
+    ))
+    volume_fig.update_layout(
+        title=f"{ticker} shares traded per day",
+        yaxis_title="Shares",
+        hovermode="x unified",
+        height=300,
+    )
+    st.plotly_chart(volume_fig)
+
+
     with st.expander("See the data"):
         st.dataframe(stock)
 

@@ -3,6 +3,8 @@
 A beginner project that explores US stock prices using Python, pandas,
 Plotly and Streamlit.
 
+**[Open the live dashboard](https://stock-market-dashboard-lxwehpospqpwdyralaberv.streamlit.app)**
+
 ## What it does
 
 - **One stock:** shows the closing price and 50-day average, with the last
