@@ -12,7 +12,7 @@ DOWN_COLOR = "#8a8a85"  # gray, for days when the price fell
 CHART_HEIGHT = 450
 
 # Period buttons, and how many months each one goes back
-PERIODS = {"1M": 1, "6M": 6, "1Y": 12, "3Y": 36, "All": None}
+PERIODS = {"1M": 1, "6M": 6, "1Y": 12, "2Y": 24, "3Y": 36, "All": None}
 
 # Use the full browser width, so two charts fit next to each other
 st.set_page_config(page_title="Stock Market Dashboard", layout="wide")
