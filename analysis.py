@@ -24,11 +24,11 @@ def load_clean_data():
     return df
 
 
-def add_metrics(df):
+def add_metrics(df, ma_days=MA_DAYS):
     """Add daily return, moving average and volatility columns."""
     df["daily_return"] = df.groupby("ticker")["close"].pct_change()
 
-    for days in MA_DAYS:
+    for days in ma_days:
         df[f"ma_{days}"] = df.groupby("ticker")["close"].transform(
             lambda prices: prices.rolling(days).mean()
         )

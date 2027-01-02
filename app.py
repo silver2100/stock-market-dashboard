@@ -19,8 +19,9 @@ st.set_page_config(page_title="Stock Market Dashboard", layout="wide")
 
 
 @st.cache_data
-def get_data():
-    return add_metrics(load_clean_data())
+def get_data(ma_days):
+    # ma_days is an input so that changing the list also refreshes the cache
+    return add_metrics(load_clean_data(), ma_days)
 
 
 def show_one_stock(df, tickers, start, end):
@@ -169,7 +170,7 @@ def show_comparison(df, tickers, start, end):
 
 st.title("Stock Market Dashboard")
 
-df = get_data()
+df = get_data(MA_DAYS)
 
 tickers = df["ticker"].unique().tolist()
 first_day = df["date"].min().date()
