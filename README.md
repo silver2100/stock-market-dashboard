@@ -7,11 +7,14 @@ Plotly and Streamlit.
 
 ## What it does
 
-- **One stock:** shows the closing price and 50-day average, with the last
+- **One stock:** shows the price and daily volume side by side, with the last
   price, change over the period and daily volatility
+- **Chart controls:** switch between a line and candlesticks, and turn the 20,
+  50 and 200-day averages on or off
 - **Compare stocks:** shows the percentage growth of two or three stocks from
   the same starting day
-- **Period picker:** limits both views to the dates you choose
+- **Period picker:** limits both views to the last 1 month, 6 months, 1 year or
+  3 years of the data, or to dates you choose
 
 ## Run it
 

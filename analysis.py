@@ -1,5 +1,7 @@
 import pandas as pd
 
+MA_DAYS = [20, 50, 200]  # lengths of the moving averages, in trading days
+
 
 def load_clean_data():
     """Load the stock prices and return a cleaned table."""
@@ -20,13 +22,16 @@ def load_clean_data():
     df = df.sort_values(["ticker", "date"]).reset_index(drop=True)
 
     return df
+
+
 def add_metrics(df):
     """Add daily return, moving average and volatility columns."""
     df["daily_return"] = df.groupby("ticker")["close"].pct_change()
 
-    df["ma_50"] = df.groupby("ticker")["close"].transform(
-        lambda prices: prices.rolling(50).mean()
-    )
+    for days in MA_DAYS:
+        df[f"ma_{days}"] = df.groupby("ticker")["close"].transform(
+            lambda prices: prices.rolling(days).mean()
+        )
 
     df["volatility_30"] = df.groupby("ticker")["daily_return"].transform(
         lambda returns: returns.rolling(30).std()

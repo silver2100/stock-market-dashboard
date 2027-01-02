@@ -4,9 +4,18 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from analysis import add_metrics, compare_growth, load_clean_data
+from analysis import MA_DAYS, add_metrics, compare_growth, load_clean_data
 
 COLORS = ["#2a78d6", "#eb6834", "#199e70"]  # blue, orange, green
+MA_COLORS = {20: "#199e70", 50: "#eb6834", 200: "#c2408f"}  # green, orange, pink
+DOWN_COLOR = "#8a8a85"  # gray, for days when the price fell
+CHART_HEIGHT = 450
+
+# Period buttons, and how many months each one goes back
+PERIODS = {"1M": 1, "6M": 6, "1Y": 12, "3Y": 36, "All": None}
+
+# Use the full browser width, so two charts fit next to each other
+st.set_page_config(page_title="Stock Market Dashboard", layout="wide")
 
 
 @st.cache_data
@@ -39,22 +48,60 @@ def show_one_stock(df, tickers, start, end):
     col2.metric("Change over period", f"{change:+.1%}")
     col3.metric("Daily volatility", f"{volatility:.2%}")
 
+    # Chart controls
+    style_col, average_col = st.columns(2)
+    style = style_col.segmented_control(
+        "Price chart style", ["Line", "Candlestick"], default="Line"
+    )
+    averages = average_col.pills(
+        "Moving averages",
+        MA_DAYS,
+        default=[50],
+        selection_mode="multi",
+        format_func=lambda days: f"{days}-day",
+    )
+
+    # Price on the left, volume on the right
+    price_col, volume_col = st.columns(2)
+
     fig = go.Figure()
-    fig.add_trace(go.Scatter(
-        x=stock["date"], y=stock["close"],
-        name="Closing price", line=dict(color=COLORS[0], width=2),
-    ))
-    fig.add_trace(go.Scatter(
-        x=stock["date"], y=stock["ma_50"],
-        name="50-day average", line=dict(color=COLORS[1], width=2),
-    ))
+    if style == "Candlestick":
+        fig.add_trace(go.Candlestick(
+            x=stock["date"],
+            open=stock["open"], high=stock["high"],
+            low=stock["low"], close=stock["close"],
+            name="Price",
+            increasing=dict(line=dict(color=COLORS[0], width=1)),
+            decreasing=dict(line=dict(color=DOWN_COLOR, width=1)),
+        ))
+    else:
+        fig.add_trace(go.Scatter(
+            x=stock["date"], y=stock["close"],
+            name="Closing price", line=dict(color=COLORS[0], width=2),
+        ))
+    for days in averages:
+        fig.add_trace(go.Scatter(
+            x=stock["date"], y=stock[f"ma_{days}"],
+            name=f"{days}-day average",
+            line=dict(
+                color=MA_COLORS[days], width=2,
+                dash="dash" if days == 200 else "solid",
+            ),
+        ))
     fig.update_layout(
-        title=f"{ticker} closing price",
+        title=f"{ticker} price" if style == "Candlestick" else f"{ticker} closing price",
         yaxis_title="Price (US dollars)",
         yaxis_tickprefix="$",
+        yaxis_hoverformat=",.2f",
+        xaxis_rangeslider_visible=False,
         hovermode="x unified",
+        height=CHART_HEIGHT,
+        showlegend=True,
+        legend=dict(orientation="h", yanchor="top", y=-0.12, x=0),
     )
-    st.plotly_chart(fig)
+    price_col.plotly_chart(fig)
+    if style == "Candlestick":
+        price_col.caption("Blue: closed higher than it opened. Gray: closed lower.")
 
     volume_fig = go.Figure()
     volume_fig.add_trace(go.Bar(
@@ -65,10 +112,9 @@ def show_one_stock(df, tickers, start, end):
         title=f"{ticker} shares traded per day",
         yaxis_title="Shares",
         hovermode="x unified",
-        height=300,
+        height=CHART_HEIGHT,
     )
-    st.plotly_chart(volume_fig)
-
+    volume_col.plotly_chart(volume_fig)
 
     with st.expander("See the data"):
         st.dataframe(stock)
@@ -130,19 +176,29 @@ first_day = df["date"].min().date()
 last_day = df["date"].max().date()
 
 # This period applies to both tabs
-dates = st.date_input(
-    "Choose a period",
-    value=(first_day, last_day),
-    min_value=first_day,
-    max_value=last_day,
-)
+period = st.segmented_control("Choose a period", [*PERIODS, "Custom"], default="All")
 
-# While someone is still picking, there is only one date. Wait for the second.
-if len(dates) != 2:
-    st.info("Now choose an end date.")
-    st.stop()
+if period == "Custom":
+    dates = st.date_input(
+        "Choose the dates",
+        value=(first_day, last_day),
+        min_value=first_day,
+        max_value=last_day,
+    )
 
-start, end = dates
+    # While someone is still picking, there is only one date. Wait for the second.
+    if len(dates) != 2:
+        st.info("Now choose an end date.")
+        st.stop()
+
+    start, end = dates
+else:
+    # Count back from the last day in the data. Nothing selected means "All".
+    months = PERIODS.get(period)
+    end = last_day
+    start = first_day
+    if months:
+        start = (pd.Timestamp(last_day) - pd.DateOffset(months=months)).date()
 
 one_stock_tab, compare_tab = st.tabs(["One stock", "Compare stocks"])
 
